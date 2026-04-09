@@ -1,0 +1,39 @@
+# Development Dockerfile for React Frontend
+FROM node:20-alpine
+
+# Set working directory
+WORKDIR /app
+
+# Install dependencies for file watching and development
+RUN apk add --no-cache git curl
+
+# Copy package files first for better caching
+COPY package*.json ./
+
+# Install all dependencies
+RUN npm install
+
+# Copy configuration files
+COPY vite.config.ts ./
+COPY tsconfig.json ./
+COPY tsconfig.node.json ./
+COPY tailwind.config.js ./
+COPY postcss.config.js ./
+COPY index.html ./
+
+# Create directories for volume mounts
+RUN mkdir -p src
+
+# Copy source code (will be overridden by volume mounts in development)
+COPY src/ ./src/
+COPY .env* ./
+
+# Expose development port
+EXPOSE 3001
+
+# Health check for development
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+    CMD curl -f http://localhost:3001/ || exit 1
+
+# Start development server with host binding
+CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "3001"]
